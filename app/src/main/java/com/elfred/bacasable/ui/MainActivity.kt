@@ -92,6 +92,27 @@ fun BacASableApp(vm: MainViewModel) {
                 }
 
                 HorizontalDivider()
+                Text("Contrôle (F5, F6)", style = MaterialTheme.typography.titleMedium)
+                Button(onClick = { vm.setPermissionsAutoDeny() }) {
+                    Text("Refuser les permissions par défaut (F5)")
+                }
+                Button(onClick = { vm.enforceNetworkOff() }) {
+                    Text("Couper le réseau par défaut (F6, VPN)")
+                }
+                ui.pkgUnderControl?.let { pn ->
+                    if (ui.requestedPermissions.isNotEmpty()) {
+                        Text("Permissions demandées par $pn :", style = MaterialTheme.typography.bodySmall)
+                        ui.requestedPermissions.forEach { p ->
+                            Text("• $p", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                Button(
+                    onClick = { if (pkg.isNotBlank()) vm.loadPermissions(pkg) },
+                    enabled = pkg.isNotBlank()
+                ) { Text("Lister les permissions du paquet") }
+
+                HorizontalDivider()
                 installMsg?.let { Text("Installation : $it", style = MaterialTheme.typography.bodySmall) }
                 if (ui.status.isNotBlank()) Text("État : ${ui.status}")
 

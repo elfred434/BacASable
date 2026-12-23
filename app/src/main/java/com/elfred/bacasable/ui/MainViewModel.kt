@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.elfred.bacasable.core.analysis.ApkAnalyzer
+import com.elfred.bacasable.core.network.SandboxVpnService
 import com.elfred.bacasable.core.profile.ProfileManager
 import com.elfred.bacasable.install.ApkInstaller
 import com.elfred.bacasable.install.InstallStatus
@@ -25,12 +26,14 @@ data class MainUiState(
     val isProfileOwner: Boolean = false,
     val apkName: String? = null,
     val sha256: String? = null,
+    val pkgUnderControl: String? = null,
+    val requestedPermissions: List<String> = emptyList(),
     val status: String = "",
     val confirmDestroy: Boolean = false,
 )
 
 /**
- * Orchestration de la Phase 0 (F1, F2, F4, F7, F8).
+ * Orchestration des phases 0 et 1 (F1, F2, F4, F5, F6, F7, F8).
  * Tient l'état de l'UI et délègue la logique aux modules core-*.
  */
 @HiltViewModel
@@ -95,6 +98,33 @@ class MainViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** F5 : refuser par défaut les permissions sensibles dans le profil isolé. */
+    fun setPermissionsAutoDeny() {
+        val ok = profileManager.setPermissionsAutoDeny()
+        _uiState.update {
+            it.copy(status = if (ok) "Permissions refusées par défaut (F5)." else "Échec F5 (profil owner requis).")
+        }
+    }
+
+    /** F6 : couper le réseau par défaut (VPN always-on imposé au profil). */
+    fun enforceNetworkOff() {
+        val okVpn = profileManager.enforceAlwaysOnVpn()
+        try {
+            getApplication<Application>().startService(
+                Intent(getApplication<Application>(), SandboxVpnService::class.java)
+            )
+        } catch (_: Exception) { /* démarré par le système en always-on */ }
+        _uiState.update {
+            it.copy(status = if (okVpn) "VPN always-on imposé : réseau coupé par défaut (F6)." else "Échec F6 (profil owner requis).")
+        }
+    }
+
+    /** Liste les permissions demandées par un paquet installé (appui F3/F5). */
+    fun loadPermissions(packageName: String) {
+        val perms = ApkAnalyzer.requestedPermissions(getApplication(), packageName)
+        _uiState.update { it.copy(pkgUnderControl = packageName, requestedPermissions = perms) }
     }
 
     /** F7 : geler / dégeler un paquet dans le profil isolé. */

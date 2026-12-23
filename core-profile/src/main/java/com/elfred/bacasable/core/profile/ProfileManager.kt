@@ -60,6 +60,22 @@ class ProfileManager(private val context: Context) {
         false
     }
 
+    /** F5 : refuser par défaut toutes les permissions dans le profil isolé. */
+    fun setPermissionsAutoDeny(): Boolean = try {
+        dpm?.setPermissionPolicy(adminComponent, DevicePolicyManager.PERMISSION_POLICY_AUTO_DENY)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    /** F6 : imposer le VPN always-on pour le profil (réseau coupé par défaut). */
+    fun enforceAlwaysOnVpn(): Boolean = try {
+        dpm?.setAlwaysOnVpnPackage(adminComponent, context.packageName, true, true)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
     /** F8 : bouton d'urgence — détruit le profil et toutes ses données. */
     fun destroyProfile() {
         dpm?.wipeData(0)

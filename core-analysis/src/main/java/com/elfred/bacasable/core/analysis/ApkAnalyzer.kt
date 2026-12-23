@@ -1,11 +1,13 @@
 package com.elfred.bacasable.core.analysis
 
+import android.content.Context
+import android.content.pm.PackageManager
 import java.io.File
 import java.io.FileInputStream
 import java.security.MessageDigest
 
 /**
- * Analyse statique de l'APK avant installation (F2 en phase 0, F3 en phase 3).
+ * Analyse statique de l'APK (F2 en phase 0, F3 en phase 3).
  * Tourne dans un processus isolé côté appelant ; ici les fonctions sont pures.
  */
 object ApkAnalyzer {
@@ -21,5 +23,14 @@ object ApkAnalyzer {
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Permissions demandées par un paquet déjà installé (appui F3 / F5). */
+    fun requestedPermissions(context: Context, packageName: String): List<String> = try {
+        val pm = context.packageManager
+        val info = pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+        info.requestedPermissions?.toList() ?: emptyList()
+    } catch (_: Exception) {
+        emptyList()
     }
 }
