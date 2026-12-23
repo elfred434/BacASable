@@ -64,10 +64,19 @@ object UpdateChecker {
             if (conn.responseCode != 200) {
                 false
             } else {
-                conn.inputStream.use { input ->
-                    file.outputStream().use { it.copyTo(input) }
+                val input = conn.inputStream
+                if (input == null) {
+                    false
+                } else {
+                    file.outputStream().use { out ->
+                        val buffer = ByteArray(8192)
+                        var read: Int
+                        while (input.read(buffer).also { read = it } != -1) {
+                            out.write(buffer, 0, read)
+                        }
+                    }
+                    true
                 }
-                true
             }
         } catch (_: Exception) {
             false
@@ -86,7 +95,12 @@ object UpdateChecker {
             if (conn.responseCode != 200) {
                 null
             } else {
-                conn.inputStream.bufferedReader().use { it.readText() }
+                val stream = conn.inputStream
+                if (stream == null) {
+                    null
+                } else {
+                    stream.bufferedReader().use { it.readText() }
+                }
             }
         } catch (_: Exception) {
             null
