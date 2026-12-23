@@ -11,9 +11,9 @@ import androidx.core.content.getSystemService
  * Gestion du profil professionnel isolé (Objectif 1 : isoler).
  * Repose sur DevicePolicyManager, sans root (approche Shelter/Island).
  *
- * NB : la création réelle d'un profil géré nécessite le flux de provisioning
- * déclenché par l'utilisateur (ACTION_PROVISION_MANAGED_PROFILE). Aucune donnée
- * du profil personnel n'est accessible depuis le profil professionnel.
+ * La création réelle d'un profil géré nécessite le flux de provisioning déclenché
+ * par l'utilisateur (ACTION_PROVISION_MANAGED_PROFILE). Aucune donnée du profil
+ * personnel n'est accessible depuis le profil professionnel.
  */
 class ProfileManager(private val context: Context) {
 
@@ -56,14 +56,6 @@ class ProfileManager(private val context: Context) {
     /** F7 : dégeler une application précédemment gelée. */
     fun unfreezePackage(packageName: String): Boolean = try {
         dpm?.setApplicationHidden(adminComponent, packageName, false) ?: false
-    } catch (_: Exception) {
-        false
-    }
-
-    /** F4 : supprimer une application du profil professionnel. */
-    fun uninstallPackage(packageName: String): Boolean = try {
-        dpm?.wipeData(0) // placeholder : remplacé par removeUser en phase 1
-        false
     } catch (_: Exception) {
         false
     }
