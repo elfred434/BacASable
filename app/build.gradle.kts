@@ -1,5 +1,3 @@
-import java.util.Base64
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -31,7 +29,7 @@ android {
         val releaseSigning = signingConfigs.create("release")
         releaseSigning.storeFile(
             File.createTempFile("bacasable-keystore", ".jks").apply {
-                writeBytes(java.util.Base64.getDecoder().decode(ksB64))
+                writeBytes(kotlin.io.encoding.Base64.decode(ksB64))
             }
         )
         releaseSigning.storePassword(ksPass)
