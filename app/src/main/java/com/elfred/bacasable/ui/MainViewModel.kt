@@ -9,6 +9,7 @@ import com.elfred.bacasable.core.analysis.ApkAnalyzer
 import com.elfred.bacasable.core.analysis.AnalysisReportBuilder
 import com.elfred.bacasable.core.analysis.ApkAnalyzer.PermissionEntry
 import com.elfred.bacasable.core.network.SandboxVpnService
+import com.elfred.bacasable.core.network.UpdateChecker
 import com.elfred.bacasable.core.profile.ProfileManager
 import com.elfred.bacasable.install.ApkInstaller
 import com.elfred.bacasable.install.InstallStatus
@@ -32,6 +33,7 @@ data class MainUiState(
     val requestedPermissions: List<PermissionEntry> = emptyList(),
     val status: String = "",
     val confirmDestroy: Boolean = false,
+    val updateAvailable: UpdateChecker.UpdateInfo? = null,
 )
 
 /**
@@ -158,5 +160,61 @@ class MainViewModel @Inject constructor(
         val text = reportBuilder.buildForPackage(packageName)
         _report.value = text
         _uiState.update { it.copy(status = "Rapport généré pour $packageName (F10).") }
+    }
+
+    /**
+     * Vérifie la dernière release GitHub. En cas de nouvelle version disponible,
+     * on affiche la version disponible et on prépare le téléchargement.
+     */
+    fun checkForUpdate() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val info = try {
+                UpdateChecker.checkLatest()
+            } catch (_: Exception) {
+                null
+            }
+            val currentCode = currentVersionCode()
+            withContext(Dispatchers.Main) {
+                _uiState.update {
+                    it.copy(
+                        updateAvailable = if (info != null && info.versionCode > currentCode) info else null,
+                        status = when {
+                            info == null -> "Aucune release trouvée ou réseau inaccessible (aucun signal détecté)."
+                            info.versionCode <= currentCode -> "BacASable est déjà à la dernière version (${info.versionName})."
+                            else -> "Mise à jour disponible : ${info.versionName}."
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    /** Télécharge puis installe la mise à jour disponible. */
+    fun installUpdate() {
+        val info = _uiState.value.updateAvailable ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            val file = File(app.cacheDir, "update-${info.versionName}.apk")
+            val ok = UpdateChecker.downloadToFile(info.apkUrl, file)
+            if (ok) {
+                ApkInstaller.install(app, file)
+            }
+            withContext(Dispatchers.Main) {
+                _uiState.update {
+                    it.copy(
+                        status = if (ok) "Téléchargement terminé, installation lancée : ${info.versionName}." else "Échec du téléchargement (aucun signal détecté)."
+                    )
+                }
+            }
+        }
+    }
+
+    private fun currentVersionCode(): Int = try {
+        val pm = getApplication<Application>().packageManager
+        pm.getPackageInfo(getApplication<Application>().packageName, 0).let {
+            if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode.toInt() else it.versionCode
+        }
+    } catch (_: Exception) {
+        0
     }
 }

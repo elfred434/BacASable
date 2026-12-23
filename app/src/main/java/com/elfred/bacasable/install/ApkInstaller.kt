@@ -5,10 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
 import java.io.FileInputStream
 
 /**
- * Installation d'un APK via l'API PackageInstaller (F4).
+ * Installation d'un APK via l'API PackageInstaller (F4, et mises à jour).
  * Note : pour installer strictement DANS le profil isolé et jamais dans le profil
  * personnel, ce code doit s'exécuter dans la copie de l'application présente dans
  * le profil professionnel (modèle Shelter/Island, affiné en phase 1).
@@ -33,6 +35,20 @@ object ApkInstaller {
             val pi = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
             session.commit(pi.intentSender)
             true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Variante pour un fichier téléchargé : expose un content URI via FileProvider. */
+    fun install(context: Context, file: File): Boolean {
+        return try {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
+            install(context, uri)
         } catch (_: Exception) {
             false
         }

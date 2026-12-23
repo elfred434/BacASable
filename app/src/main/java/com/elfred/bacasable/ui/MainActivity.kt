@@ -125,6 +125,19 @@ fun BacASableApp(vm: MainViewModel) {
                 }
 
                 HorizontalDivider()
+                Text("Mises à jour", style = MaterialTheme.typography.titleMedium)
+                Button(onClick = { vm.checkForUpdate() }) { Text("Vérifier les mises à jour") }
+                ui.updateAvailable?.let { info ->
+                    Text(
+                        "Version disponible : ${info.versionName}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Button(onClick = { vm.installUpdate() }) {
+                        Text("Télécharger et installer")
+                    }
+                }
+
+                HorizontalDivider()
                 installMsg?.let { Text("Installation : $it", style = MaterialTheme.typography.bodySmall) }
                 if (ui.status.isNotBlank()) Text("État : ${ui.status}")
 
