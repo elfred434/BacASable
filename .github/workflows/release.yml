@@ -32,6 +32,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
 
+      - name: Decode signing keystore
+        run: |
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > keystore.jks
+          echo "KEYSTORE_FILE=keystore.jks" >> "$GITHUB_ENV"
+
       - name: Build APKs (app + witness)
         run: ./gradlew assembleDebug assembleRelease --no-daemon
 

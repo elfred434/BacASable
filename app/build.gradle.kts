@@ -18,20 +18,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Signing config release : keystore décodé à partir du secret BASE64 en CI.
-    // Si les secrets sont absents (dev local), aucune config release n'est créée
-    // (release reste unsigned, debug garde la clé de debug par défaut).
+    // Signing config release : keystore déjà décodée par le workflow (KEYSTORE_FILE).
+    // Si absent (dev local), aucune config release n'est créée.
     val ksPass = System.getenv("SIGNING_KEYSTORE_PASSWORD")
-    val ksB64 = System.getenv("SIGNING_KEYSTORE_BASE64")
+    val ksFile = System.getenv("KEYSTORE_FILE")
     val signingKeyAlias = System.getenv("SIGNING_KEY_ALIAS")
     val keyPass = System.getenv("SIGNING_KEY_PASSWORD")
-    if (ksPass != null && ksB64 != null) {
+    if (ksPass != null && ksFile != null) {
         val releaseSigning = signingConfigs.create("release")
-        releaseSigning.storeFile(
-            File.createTempFile("bacasable-keystore", ".jks").apply {
-                writeBytes(kotlin.io.encoding.Base64.decode(ksB64))
-            }
-        )
+        releaseSigning.storeFile(File(ksFile))
         releaseSigning.storePassword(ksPass)
         releaseSigning.keyAlias(signingKeyAlias ?: "")
         releaseSigning.keyPassword(keyPass ?: "")

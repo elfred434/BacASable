@@ -32,6 +32,16 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Decode signing keystore (si secrets presentes)
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > keystore.jks
+            echo "KEYSTORE_FILE=keystore.jks" >> "$GITHUB_ENV"
+            echo "keystore décodée"
+          else
+            echo "aucun secret de signature : APK non signé (debug par defaut)"
+          fi
+
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon
 
