@@ -23,7 +23,7 @@ android {
     // (release reste unsigned, debug garde la clé de debug par défaut).
     val ksPass = System.getenv("SIGNING_KEYSTORE_PASSWORD")
     val ksB64 = System.getenv("SIGNING_KEYSTORE_BASE64")
-    val keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+    val signingKeyAlias = System.getenv("SIGNING_KEY_ALIAS")
     val keyPass = System.getenv("SIGNING_KEY_PASSWORD")
     if (ksPass != null && ksB64 != null) {
         signingConfigs {
@@ -33,7 +33,7 @@ android {
                 }
                 storeFile(keystoreFile)
                 storePassword(ksPass)
-                keyAlias(keyAlias ?: "")
+                keyAlias(signingKeyAlias ?: "")
                 keyPassword(keyPass ?: "")
             }
         }
