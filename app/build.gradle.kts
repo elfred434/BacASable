@@ -25,7 +25,7 @@ android {
         providers.environmentVariable("SIGNING_KEYSTORE_BASE64").isPresent) {
         signingConfigs {
             create("release") {
-                val keystoreFile = java.io.File.createTempFile("bacasable-keystore", ".jks").apply {
+                val keystoreFile = File.createTempFile("bacasable-keystore", ".jks").apply {
                     writeBytes(
                         providers.environmentVariable("SIGNING_KEYSTORE_BASE64").get()
                             .toByteArray()
