@@ -21,20 +21,20 @@ android {
     // Signing config release : keystore décodé à partir du secret BASE64 en CI.
     // Si les secrets sont absents (dev local), aucune config release n'est créée
     // (release reste unsigned, debug garde la clé de debug par défaut).
-    if (providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").isPresent &&
-        providers.environmentVariable("SIGNING_KEYSTORE_BASE64").isPresent) {
+    val ksPass = System.getenv("SIGNING_KEYSTORE_PASSWORD")
+    val ksB64 = System.getenv("SIGNING_KEYSTORE_BASE64")
+    val keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+    val keyPass = System.getenv("SIGNING_KEY_PASSWORD")
+    if (ksPass != null && ksB64 != null) {
         signingConfigs {
             create("release") {
                 val keystoreFile = File.createTempFile("bacasable-keystore", ".jks").apply {
-                    writeBytes(
-                        providers.environmentVariable("SIGNING_KEYSTORE_BASE64").get()
-                            .toByteArray()
-                    )
+                    writeBytes(java.util.Base64.getDecoder().decode(ksB64))
                 }
                 storeFile(keystoreFile)
-                storePassword(providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").get())
-                keyAlias(providers.environmentVariable("SIGNING_KEY_ALIAS").get())
-                keyPassword(providers.environmentVariable("SIGNING_KEY_PASSWORD").get())
+                storePassword(ksPass)
+                keyAlias(keyAlias ?: "")
+                keyPassword(keyPass ?: "")
             }
         }
     }
@@ -43,7 +43,7 @@ android {
         // En CI (secrets présents) : le debug et le release sont signés avec la
         // même clé release, afin que les mises à jour in-app s'installent.
         debug {
-            if (providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").isPresent) {
+            if (ksPass != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
@@ -53,7 +53,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").isPresent) {
+            if (ksPass != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
