@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
 fun BacASableApp(vm: MainViewModel) {
     val ui by vm.uiState.collectAsState()
     val installMsg by vm.installStatus.collectAsState()
+    val report by vm.report.collectAsState()
 
     val apkLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { vm.onApkSelected(it) }
@@ -103,7 +104,7 @@ fun BacASableApp(vm: MainViewModel) {
                     if (ui.requestedPermissions.isNotEmpty()) {
                         Text("Permissions demandées par $pn :", style = MaterialTheme.typography.bodySmall)
                         ui.requestedPermissions.forEach { p ->
-                            Text("• $p", style = MaterialTheme.typography.bodySmall)
+                            Text("• ${p.name}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -118,7 +119,7 @@ fun BacASableApp(vm: MainViewModel) {
                     onClick = { if (pkg.isNotBlank()) vm.generateReport(pkg) },
                     enabled = pkg.isNotBlank()
                 ) { Text("Générer le rapport d'analyse") }
-                vm.report?.let {
+                report?.let {
                     HorizontalDivider()
                     Text(it, style = MaterialTheme.typography.bodySmall)
                 }

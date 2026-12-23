@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.elfred.bacasable.core.analysis.ApkAnalyzer
 import com.elfred.bacasable.core.analysis.AnalysisReportBuilder
+import com.elfred.bacasable.core.analysis.ApkAnalyzer.PermissionEntry
 import com.elfred.bacasable.core.network.SandboxVpnService
 import com.elfred.bacasable.core.profile.ProfileManager
 import com.elfred.bacasable.install.ApkInstaller
@@ -28,7 +29,7 @@ data class MainUiState(
     val apkName: String? = null,
     val sha256: String? = null,
     val pkgUnderControl: String? = null,
-    val requestedPermissions: List<String> = emptyList(),
+    val requestedPermissions: List<PermissionEntry> = emptyList(),
     val status: String = "",
     val confirmDestroy: Boolean = false,
 )
