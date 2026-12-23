@@ -1,11 +1,11 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
-
-import java.util.Base64
 
 android {
     namespace = "com.elfred.bacasable"
