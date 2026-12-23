@@ -22,58 +22,74 @@ object UpdateChecker {
     )
 
     /** Vérifie la dernière release publiée. Renvoie null si aucune / échec réseau. */
-    fun checkLatest(): UpdateInfo? = try {
-        val body = httpGet("https://api.github.com/repos/$REPO/releases/latest") ?: return null
-        val release = JSONObject(body)
+    fun checkLatest(): UpdateInfo? {
+        return try {
+            val body = httpGet("https://api.github.com/repos/$REPO/releases/latest")
+            if (body == null) return null
+            val release = JSONObject(body)
 
-        val assets = release.optJSONArray("assets")?.let { arr ->
-            (0 until arr.length()).map { arr.getJSONObject(it) }
-        } ?: return null
+            val assets = release.optJSONArray("assets")?.let { arr ->
+                (0 until arr.length()).map { arr.getJSONObject(it) }
+            } ?: return null
 
-        val versionJson = assets.firstOrNull { it.getString("name") == "version.json" } ?: return null
-        val vjText = httpGet(versionJson.getString("browser_download_url")) ?: return null
-        val vj = JSONObject(vjText)
+            val versionJson = assets.firstOrNull { it.getString("name") == "version.json" }
+            if (versionJson == null) return null
+            val vjText = httpGet(versionJson.getString("browser_download_url"))
+            if (vjText == null) return null
+            val vj = JSONObject(vjText)
 
-        val apkName = vj.optString("apk", "bacasable-release.apk")
-        val apkAsset = assets.firstOrNull { it.getString("name") == apkName } ?: return null
+            val apkName = vj.optString("apk", "bacasable-release.apk")
+            val apkAsset = assets.firstOrNull { it.getString("name") == apkName }
+            if (apkAsset == null) return null
 
-        UpdateInfo(
-            versionCode = vj.getInt("versionCode"),
-            versionName = vj.getString("versionName"),
-            apkUrl = apkAsset.getString("browser_download_url"),
-        )
-    } catch (_: Exception) {
-        null
+            UpdateInfo(
+                versionCode = vj.getInt("versionCode"),
+                versionName = vj.getString("versionName"),
+                apkUrl = apkAsset.getString("browser_download_url"),
+            )
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Télécharge un fichier vers le cache. Renvoie false en cas d'échec. */
-    fun downloadToFile(url: String, file: File): Boolean = try {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", USER_AGENT)
-            connectTimeout = 10_000
-            readTimeout = 60_000
+    fun downloadToFile(url: String, file: File): Boolean {
+        return try {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", USER_AGENT)
+                connectTimeout = 10_000
+                readTimeout = 60_000
+            }
+            if (conn.responseCode != 200) {
+                false
+            } else {
+                conn.inputStream.use { input ->
+                    file.outputStream().use { it.copyTo(input) }
+                }
+                true
+            }
+        } catch (_: Exception) {
+            false
         }
-        if (conn.responseCode != 200) return false
-        conn.inputStream.use { input ->
-            file.outputStream().use { it.copyTo(input) }
-        }
-        true
-    } catch (_: Exception) {
-        false
     }
 
-    private fun httpGet(url: String): String? = try {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", USER_AGENT)
-            connectTimeout = 10_000
-            readTimeout = 15_000
+    private fun httpGet(url: String): String? {
+        return try {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", USER_AGENT)
+                connectTimeout = 10_000
+                readTimeout = 15_000
+            }
+            if (conn.responseCode != 200) {
+                null
+            } else {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            }
+        } catch (_: Exception) {
+            null
         }
-        if (conn.responseCode != 200) return null
-        conn.inputStream.bufferedReader().use { it.readText() }
-    } catch (_: Exception) {
-        null
     }
 }
