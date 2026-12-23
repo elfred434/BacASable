@@ -70,7 +70,7 @@ class ProfileManager(private val context: Context) {
 
     /** F6 : imposer le VPN always-on pour le profil (réseau coupé par défaut). */
     fun enforceAlwaysOnVpn(): Boolean = try {
-        dpm?.setAlwaysOnVpnPackage(adminComponent, context.packageName, true, true)
+        dpm?.setAlwaysOnVpnPackage(adminComponent, context.packageName, true)
         true
     } catch (_: Exception) {
         false
