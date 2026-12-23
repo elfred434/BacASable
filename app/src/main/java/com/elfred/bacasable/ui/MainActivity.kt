@@ -113,6 +113,17 @@ fun BacASableApp(vm: MainViewModel) {
                 ) { Text("Lister les permissions du paquet") }
 
                 HorizontalDivider()
+                Text("Analyse (F3, F10)", style = MaterialTheme.typography.titleMedium)
+                Button(
+                    onClick = { if (pkg.isNotBlank()) vm.generateReport(pkg) },
+                    enabled = pkg.isNotBlank()
+                ) { Text("Générer le rapport d'analyse") }
+                vm.report?.let {
+                    HorizontalDivider()
+                    Text(it, style = MaterialTheme.typography.bodySmall)
+                }
+
+                HorizontalDivider()
                 installMsg?.let { Text("Installation : $it", style = MaterialTheme.typography.bodySmall) }
                 if (ui.status.isNotBlank()) Text("État : ${ui.status}")
 

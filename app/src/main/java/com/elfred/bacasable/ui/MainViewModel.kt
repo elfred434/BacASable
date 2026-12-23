@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.elfred.bacasable.core.analysis.ApkAnalyzer
+import com.elfred.bacasable.core.analysis.AnalysisReportBuilder
 import com.elfred.bacasable.core.network.SandboxVpnService
 import com.elfred.bacasable.core.profile.ProfileManager
 import com.elfred.bacasable.install.ApkInstaller
@@ -42,9 +43,12 @@ class MainViewModel @Inject constructor(
 ) : AndroidViewModel(application) {
 
     private val profileManager = ProfileManager(application)
+    private val reportBuilder = AnalysisReportBuilder(application)
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
     val installStatus: StateFlow<String?> = InstallStatus.lastResult
+    private val _report = MutableStateFlow<String?>(null)
+    val report: StateFlow<String?> = _report.asStateFlow()
 
     private var pendingUri: Uri? = null
 
@@ -146,5 +150,12 @@ class MainViewModel @Inject constructor(
     fun destroyProfile() {
         profileManager.destroyProfile()
         _uiState.update { it.copy(confirmDestroy = false, status = "Demande de destruction du profil envoyée.") }
+    }
+
+    /** F10 : génère le rapport d'analyse lisible pour un paquet installé. */
+    fun generateReport(packageName: String) {
+        val text = reportBuilder.buildForPackage(packageName)
+        _report.value = text
+        _uiState.update { it.copy(status = "Rapport généré pour $packageName (F10).") }
     }
 }
