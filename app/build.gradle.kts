@@ -26,17 +26,15 @@ android {
     val signingKeyAlias = System.getenv("SIGNING_KEY_ALIAS")
     val keyPass = System.getenv("SIGNING_KEY_PASSWORD")
     if (ksPass != null && ksB64 != null) {
-        signingConfigs {
-            create("release") {
-                val keystoreFile = File.createTempFile("bacasable-keystore", ".jks").apply {
-                    writeBytes(java.util.Base64.getDecoder().decode(ksB64))
-                }
-                storeFile(keystoreFile)
-                storePassword(ksPass)
-                keyAlias(signingKeyAlias ?: "")
-                keyPassword(keyPass ?: "")
+        val releaseSigning = signingConfigs.create("release")
+        releaseSigning.storeFile(
+            File.createTempFile("bacasable-keystore", ".jks").apply {
+                writeBytes(java.util.Base64.getDecoder().decode(ksB64))
             }
-        }
+        )
+        releaseSigning.storePassword(ksPass)
+        releaseSigning.keyAlias(signingKeyAlias ?: "")
+        releaseSigning.keyPassword(keyPass ?: "")
     }
 
     buildTypes {
