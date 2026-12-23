@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+import java.util.Base64
+
 android {
     namespace = "com.elfred.bacasable"
     compileSdk = 34
