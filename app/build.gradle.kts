@@ -18,13 +18,44 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Signing config release : keystore décodé à partir du secret BASE64 en CI.
+    // Si les secrets sont absents (dev local), aucune config release n'est créée
+    // (release reste unsigned, debug garde la clé de debug par défaut).
+    if (providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").isPresent &&
+        providers.environmentVariable("SIGNING_KEYSTORE_BASE64").isPresent) {
+        signingConfigs {
+            create("release") {
+                val keystoreFile = java.io.File.createTempFile("bacasable-keystore", ".jks").apply {
+                    writeBytes(
+                        providers.environmentVariable("SIGNING_KEYSTORE_BASE64").get()
+                            .toByteArray()
+                    )
+                }
+                storeFile(keystoreFile)
+                storePassword(providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").get())
+                keyAlias(providers.environmentVariable("SIGNING_KEY_ALIAS").get())
+                keyPassword(providers.environmentVariable("SIGNING_KEY_PASSWORD").get())
+            }
+        }
+    }
+
     buildTypes {
+        // En CI (secrets présents) : le debug et le release sont signés avec la
+        // même clé release, afin que les mises à jour in-app s'installent.
+        debug {
+            if (providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").isPresent) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (providers.environmentVariable("SIGNING_KEYSTORE_PASSWORD").isPresent) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

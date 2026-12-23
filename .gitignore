@@ -8,3 +8,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Clé de signature : jamais commitée (stockée dans les secrets GitHub).
+/.signing/
